@@ -1,0 +1,224 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-size: 16px;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --background: #fff7ef;
+  --foreground: #211b19;
+  --card: #ffffff;
+  --card-foreground: #211b19;
+  --popover: #fffdf9;
+  --popover-foreground: #3b261b;
+  --primary: #ff7a1f;
+  --primary-foreground: #fff7ed;
+  --secondary: #ffe4cc;
+  --secondary-foreground: #5c2600;
+  --muted: #f7efe7;
+  --muted-foreground: #6f4d3b;
+  --accent: #ffd7ae;
+  --accent-foreground: #3f1f05;
+  --destructive: #dc2626;
+  --destructive-foreground: #fff1f1;
+  --border: rgba(255, 122, 31, 0.18);
+  --input: rgba(255, 255, 255, 0.9);
+  --input-background: #fff4ea;
+  --switch-background: #ffd1aa;
+  --font-weight-medium: 600;
+  --font-weight-normal: 400;
+  --ring: rgba(255, 122, 31, 0.5);
+  --chart-1: #ff7a1f;
+  --chart-2: #f97316;
+  --chart-3: #facc15;
+  --chart-4: #fb7185;
+  --chart-5: #38bdf8;
+  --radius: 0.95rem;
+  --sidebar: #fff3e4;
+  --sidebar-foreground: #3c2215;
+  --sidebar-primary: #ff8f3a;
+  --sidebar-primary-foreground: #fff7ed;
+  --sidebar-accent: #ffd7ae;
+  --sidebar-accent-foreground: #3c2215;
+  --sidebar-border: rgba(255, 138, 53, 0.25);
+  --sidebar-ring: rgba(255, 138, 53, 0.45);
+}
+
+.dark {
+  --background: #120c19;
+  --foreground: #fef3e8;
+  --card: #1c1224;
+  --card-foreground: #fff3e3;
+  --popover: #1c1224;
+  --popover-foreground: #ffeede;
+  --primary: #ff9b47;
+  --primary-foreground: #211209;
+  --secondary: #2b1a24;
+  --secondary-foreground: #ffe1c6;
+  --muted: #2f1f2e;
+  --muted-foreground: #f5c7b2;
+  --accent: #3a2332;
+  --accent-foreground: #ffd9be;
+  --destructive: #f87171;
+  --destructive-foreground: #2b1111;
+  --border: rgba(255, 188, 135, 0.3);
+  --input: rgba(32, 20, 30, 0.9);
+  --ring: rgba(255, 167, 104, 0.6);
+  --chart-1: #f97316;
+  --chart-2: #fb923c;
+  --chart-3: #fbc227;
+  --chart-4: #fb7185;
+  --chart-5: #4f46e5;
+  --sidebar: #1a1321;
+  --sidebar-foreground: #ffeede;
+  --sidebar-primary: #ffb369;
+  --sidebar-primary-foreground: #2e150d;
+  --sidebar-accent: #2a1a2a;
+  --sidebar-accent-foreground: #ffd7c0;
+  --sidebar-border: rgba(255, 179, 105, 0.4);
+  --sidebar-ring: rgba(255, 179, 105, 0.6);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-background: var(--input-background);
+  --color-switch-background: var(--switch-background);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(255, 208, 170, 0.6), transparent 45%),
+      radial-gradient(circle at 80% 0%, rgba(255, 147, 86, 0.45), transparent 40%),
+      linear-gradient(180deg, #fff9f3 0%, #ffefe0 45%, #fff7ef 100%);
+    min-height: 100vh;
+    font-family: 'Inter', sans-serif;
+  }
+}
+
+/**
+ * Base typography. This is not applied to elements which have an ancestor with a Tailwind text class.
+ */
+@layer base {
+  :where(:not(:has([class*=' text-']), :not(:has([class^='text-'])))) {
+    h1 {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h2 {
+      font-size: var(--text-xl);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h3 {
+      font-size: var(--text-lg);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h4 {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    p {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+
+    label {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    button {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    input {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+  }
+}
+
+html {
+  font-size: var(--font-size);
+}
+
+@layer utilities {
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 20px 45px rgba(255, 122, 31, 0.12);
+  }
+
+  .sunset-ring {
+    box-shadow: 0 0 0 1px rgba(255, 122, 31, 0.25), 0 15px 40px rgba(255, 122, 31, 0.25);
+  }
+
+  .hero-gradient {
+    background-image: radial-gradient(circle at 25% 25%, rgba(255, 234, 209, 0.9), transparent 45%),
+      radial-gradient(circle at 80% 0%, rgba(255, 184, 122, 0.7), transparent 40%),
+      linear-gradient(135deg, #fff6ed 0%, #ffe5c7 40%, #ffd0aa 80%);
+  }
+
+  .outline-ring\/50 {
+    outline: 1px solid color-mix(in srgb, var(--ring) 50%, transparent);
+  }
+}
