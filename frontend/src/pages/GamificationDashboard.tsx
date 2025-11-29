@@ -16,7 +16,7 @@ export function GamificationDashboard() {
     const [stats, setStats] = useState<UserStats>({
         totalOrders: 0,
         totalSpent: 0,
-        uniqueKitchens: new Set(),
+        uniqueKitchens: new Set<string>(),
         orderDates: []
     });
     const [loading, setLoading] = useState(true);
@@ -31,7 +31,7 @@ export function GamificationDashboard() {
             const response: any = await orderAPI.getMyOrders();
             const orders = response.orders || [];
 
-            const uniqueKitchens = new Set(orders.map((o: any) => o.kitchenId as string));
+            const uniqueKitchens = new Set<string>(orders.map((o: any) => o.kitchenId as string));
             const totalSpent = orders.reduce((sum: number, o: any) => sum + (o.total || 0), 0);
             const orderDates = orders.map((o: any) => new Date(o.createdAt));
 
