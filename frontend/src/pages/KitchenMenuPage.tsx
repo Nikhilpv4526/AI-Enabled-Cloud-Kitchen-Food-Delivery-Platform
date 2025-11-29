@@ -1,26 +1,60 @@
 import { useParams, useNavigate } from 'react-router';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ArrowLeft, Clock, Star } from 'lucide-react';
 import { Header } from '../components/Header';
 import { DishCard } from '../components/DishCard';
 import { SearchBar } from '../components/SearchBar';
-import { getDishesByKitchen, getKitchenById } from '../utils/mockData';
 import { Button } from '../components/ui/button';
 import { ImageWithFallback } from '../components/figma/ImageWithFallback';
 import { motion } from 'framer-motion';
+import { kitchenAPI, dishAPI } from '../services/api';
+import type { Kitchen, Dish } from '../types';
 
 export function KitchenMenuPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  const [kitchen, setKitchen] = useState<Kitchen | null>(null);
+  const [dishes, setDishes] = useState<Dish[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const kitchen = getKitchenById(id!);
-  const allDishes = getDishesByKitchen(id!);
-  
-  const filteredDishes = allDishes.filter(dish =>
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        setLoading(true);
+        const [kitchenData, dishesResponse] = await Promise.all([
+          kitchenAPI.getById(id!) as Promise<Kitchen>,
+          dishAPI.getByKitchen(id!) as Promise<{ dishes: Dish[] } | Dish[]>
+        ]);
+        setKitchen(kitchenData);
+        setDishes(Array.isArray(dishesResponse) ? dishesResponse : dishesResponse.dishes || []);
+      } catch (error) {
+        console.error('Error fetching kitchen data:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if (id) {
+      fetchData();
+    }
+  }, [id]);
+
+  const filteredDishes = dishes.filter(dish =>
     dish.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     dish.category.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="max-w-7xl mx-auto px-4 py-16 text-center">
+          <p className="text-gray-500">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!kitchen) {
     return (
@@ -131,9 +165,9 @@ export function KitchenMenuPage() {
           transition={{ delay: 0.3 }}
           className="mb-6"
         >
-          <SearchBar 
-            onSearch={setSearchQuery} 
-            placeholder="Search menu items..." 
+          <SearchBar
+            onSearch={setSearchQuery}
+            placeholder="Search menu items..."
           />
         </motion.div>
 
@@ -148,7 +182,7 @@ export function KitchenMenuPage() {
               <DishCard key={dish.id} dish={dish} index={index} />
             ))}
           </div>
-          
+
           {filteredDishes.length === 0 && (
             <motion.div
               initial={{ opacity: 0 }}

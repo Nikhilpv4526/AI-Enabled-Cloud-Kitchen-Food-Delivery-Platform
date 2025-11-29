@@ -11,14 +11,18 @@ const UpdateProfileSchema = z.object({
 });
 
 const AddressSchema = z.object({
-  label: z.string(),
-  street: z.string(),
-  city: z.string(),
-  state: z.string(),
-  zipCode: z.string(),
-  country: z.string().default('USA'),
+  label: z.string().min(1, 'Label is required'),
+  street: z.string().min(1, 'Street is required'),
+  city: z.string().min(1, 'City is required'),
+  state: z.string().min(1, 'State is required'),
+  zipCode: z.string().min(1, 'ZIP code is required'),
+  country: z.string().optional(),
   isDefault: z.boolean().optional()
-});
+}).transform((data) => ({
+  ...data,
+  country: data.country || 'USA',
+  isDefault: data.isDefault || false
+}));
 
 /**
  * Update user profile
@@ -66,7 +70,14 @@ export async function addAddress(req: AuthRequest, res: Response) {
     }
 
     const userId = req.user.userId;
+
+    // Log the received data for debugging
+    console.log('Received address data:', req.body);
+
+    // Validate the input data (without userId)
     const validatedData = AddressSchema.parse(req.body);
+
+    console.log('Validated address data:', validatedData);
 
     // If this is set as default, unset other defaults
     if (validatedData.isDefault) {
@@ -76,9 +87,16 @@ export async function addAddress(req: AuthRequest, res: Response) {
       });
     }
 
+    // Create address with userId from auth context
     const address = await prisma.address.create({
       data: {
-        ...validatedData,
+        label: validatedData.label,
+        street: validatedData.street,
+        city: validatedData.city,
+        state: validatedData.state,
+        zipCode: validatedData.zipCode,
+        country: validatedData.country,
+        isDefault: validatedData.isDefault,
         userId
       }
     });
@@ -89,6 +107,7 @@ export async function addAddress(req: AuthRequest, res: Response) {
     });
   } catch (err) {
     if (err instanceof z.ZodError) {
+      console.error('Validation error details:', err.errors);
       return res.status(400).json({
         message: 'Validation error',
         errors: err.errors.map(e => ({ field: e.path.join('.'), message: e.message }))
@@ -136,7 +155,19 @@ export async function updateAddress(req: AuthRequest, res: Response) {
 
     const { id } = req.params;
     const userId = req.user.userId;
-    const validatedData = AddressSchema.partial().parse(req.body);
+
+    // Create a partial version of the schema for updates
+    const UpdateAddressSchema = z.object({
+      label: z.string().min(1, 'Label is required').optional(),
+      street: z.string().min(1, 'Street is required').optional(),
+      city: z.string().min(1, 'City is required').optional(),
+      state: z.string().min(1, 'State is required').optional(),
+      zipCode: z.string().min(1, 'ZIP code is required').optional(),
+      country: z.string().optional(),
+      isDefault: z.boolean().optional()
+    });
+
+    const validatedData = UpdateAddressSchema.parse(req.body);
 
     // Verify ownership
     const existingAddress = await prisma.address.findUnique({

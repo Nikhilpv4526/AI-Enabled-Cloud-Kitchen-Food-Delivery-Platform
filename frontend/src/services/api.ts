@@ -10,6 +10,26 @@ const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: 'An error occurred' }));
+
+    // If 401, it means token is invalid/expired
+    if (response.status === 401) {
+      localStorage.removeItem('authToken');
+      throw new Error('Session expired. Please login again.');
+    }
+
+    // Log full error for debugging
+    console.error('API Error Response:', {
+      status: response.status,
+      statusText: response.statusText,
+      error: error
+    });
+
+    // If validation error with details, show them
+    if (error.errors && Array.isArray(error.errors)) {
+      const errorMessages = error.errors.map((e: any) => `${e.field}: ${e.message}`).join(', ');
+      throw new Error(`Validation error: ${errorMessages}`);
+    }
+
     throw new Error(error.message || 'API request failed');
   }
   return response.json();
@@ -148,6 +168,22 @@ export const adminAPI = {
     });
     return handleResponse(response);
   },
+
+  // User management
+  getAllUsers: async (role?: 'CUSTOMER' | 'KITCHEN' | 'ADMIN') => {
+    const params = role ? `?role=${role}` : '';
+    const response = await fetch(`${BASE_URL}/admin/users${params}`, {
+      headers: createHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  getUserById: async (id: string) => {
+    const response = await fetch(`${BASE_URL}/admin/users/${id}`, {
+      headers: createHeaders(),
+    });
+    return handleResponse(response);
+  },
 };
 
 // ==================== DISH ENDPOINTS ====================
@@ -159,6 +195,11 @@ export const dishAPI = {
 
   getById: async (id: string) => {
     const response = await fetch(`${BASE_URL}/dishes/${id}`);
+    return handleResponse(response);
+  },
+
+  getAll: async () => {
+    const response = await fetch(`${BASE_URL}/dishes`);
     return handleResponse(response);
   },
 
@@ -190,7 +231,7 @@ export const dishAPI = {
 
   // NEW: Toggle dish availability
   toggleAvailability: async (id: string) => {
-    const response = await fetch(`${BASE_URL}/dishes/${id}/availability`, {
+    const response = await fetch(`${BASE_URL}/dishes/${id}/toggle-availability`, {
       method: 'PATCH',
       headers: createHeaders(),
     });
@@ -234,6 +275,13 @@ export const orderAPI = {
 
   getKitchenOrders: async () => {
     const response = await fetch(`${BASE_URL}/orders/kitchen-orders`, {
+      headers: createHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  getAllOrders: async () => {
+    const response = await fetch(`${BASE_URL}/orders/all-orders`, {
       headers: createHeaders(),
     });
     return handleResponse(response);
@@ -353,7 +401,86 @@ export const paymentAPI = {
   },
 };
 
+// ==================== PROMO CODE ENDPOINTS ====================
+export const promoCodeAPI = {
+  validate: async (code: string, orderTotal: number) => {
+    const response = await fetch(`${BASE_URL}/promo-codes/validate`, {
+      method: 'POST',
+      headers: createHeaders(),
+      body: JSON.stringify({ code, orderTotal }),
+    });
+    return handleResponse(response);
+  },
+
+  // Admin endpoints
+  create: async (promoData: any) => {
+    const response = await fetch(`${BASE_URL}/admin/promo-codes`, {
+      method: 'POST',
+      headers: createHeaders(),
+      body: JSON.stringify(promoData),
+    });
+    return handleResponse(response);
+  },
+
+  getAll: async () => {
+    const response = await fetch(`${BASE_URL}/admin/promo-codes`, {
+      headers: createHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  update: async (id: string, promoData: any) => {
+    const response = await fetch(`${BASE_URL}/admin/promo-codes/${id}`, {
+      method: 'PUT',
+      headers: createHeaders(),
+      body: JSON.stringify(promoData),
+    });
+    return handleResponse(response);
+  },
+
+  delete: async (id: string) => {
+    const response = await fetch(`${BASE_URL}/admin/promo-codes/${id}`, {
+      method: 'DELETE',
+      headers: createHeaders(),
+    });
+    return handleResponse(response);
+  },
+};
+
 // ==================== ANALYTICS ENDPOINTS ====================
+export const favoritesAPI = {
+  add: async (dishId: string) => {
+    const response = await fetch(`${BASE_URL}/users/favorites`, {
+      method: 'POST',
+      headers: createHeaders(),
+      body: JSON.stringify({ dishId }),
+    });
+    return handleResponse(response);
+  },
+
+  remove: async (dishId: string) => {
+    const response = await fetch(`${BASE_URL}/users/favorites/${dishId}`, {
+      method: 'DELETE',
+      headers: createHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  getAll: async () => {
+    const response = await fetch(`${BASE_URL}/users/favorites`, {
+      headers: createHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  check: async (dishId: string) => {
+    const response = await fetch(`${BASE_URL}/users/favorites/check/${dishId}`, {
+      headers: createHeaders(),
+    });
+    return handleResponse(response);
+  },
+};
+
 export const analyticsAPI = {
   getKitchenStats: async () => {
     const response = await fetch(`${BASE_URL}/analytics/kitchen`, {
@@ -379,6 +506,10 @@ export default {
   review: reviewAPI,
   user: userAPI,
   payment: paymentAPI,
+  promoCode: promoCodeAPI,
+  favorites: favoritesAPI,
   analytics: analyticsAPI,
 };
+
+
 

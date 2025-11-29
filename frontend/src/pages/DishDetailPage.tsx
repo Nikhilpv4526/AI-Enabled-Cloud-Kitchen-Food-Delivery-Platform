@@ -1,21 +1,54 @@
 import { useParams, useNavigate } from 'react-router';
 import { Star, Clock, Plus, Minus, ArrowLeft } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Header } from '../components/Header';
-import { mockDishes } from '../utils/mockData';
 import { useApp } from '../context/AppContext';
 import { Button } from '../components/ui/button';
 import { ImageWithFallback } from '../components/figma/ImageWithFallback';
+import { FavoriteButton } from '../components/favorites/FavoriteButton';
+import { ReviewForm } from '../components/reviews/ReviewForm';
+import { ReviewsList } from '../components/reviews/ReviewsList';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { dishAPI } from '../services/api';
 
 export function DishDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useApp();
   const [quantity, setQuantity] = useState(1);
+  const [dish, setDish] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
-  const dish = mockDishes.find((d) => d.id === id);
+  useEffect(() => {
+    if (id) {
+      fetchDish();
+    }
+  }, [id]);
+
+  const fetchDish = async () => {
+    try {
+      setLoading(true);
+      const response: any = await dishAPI.getById(id!);
+      setDish(response.dish || response);
+    } catch (error) {
+      console.error('Error fetching dish:', error);
+      toast.error('Failed to load dish');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="max-w-7xl mx-auto px-4 py-16 text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto"></div>
+        </div>
+      </div>
+    );
+  }
 
   if (!dish) {
     return (
@@ -62,10 +95,10 @@ export function DishDetailPage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-white rounded-2xl overflow-hidden shadow-lg"
+          className="bg-white rounded-2xl overflow-hidden shadow-lg mb-8"
         >
           <div className="grid md:grid-cols-2 gap-6 lg:gap-8">
-            <div className="aspect-[4/3] md:aspect-auto overflow-hidden">
+            <div className="aspect-[4/3] md:aspect-auto overflow-hidden relative">
               <motion.div
                 initial={{ scale: 1.2, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
@@ -79,6 +112,9 @@ export function DishDetailPage() {
                   className="w-full h-full object-cover"
                 />
               </motion.div>
+              <div className="absolute top-4 right-4">
+                <FavoriteButton dishId={dish.id} size="lg" />
+              </div>
             </div>
 
             <div className="p-6 lg:p-8 flex flex-col">
@@ -100,7 +136,7 @@ export function DishDetailPage() {
                 >
                   {dish.name}
                 </motion.h1>
-                
+
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -200,6 +236,12 @@ export function DishDetailPage() {
             </div>
           </div>
         </motion.div>
+
+        {/* Reviews Section */}
+        <div className="grid md:grid-cols-2 gap-8">
+          <ReviewForm dishId={dish.id} onSuccess={fetchDish} />
+          <ReviewsList dishId={dish.id} />
+        </div>
       </main>
     </div>
   );

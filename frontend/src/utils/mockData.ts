@@ -1,4 +1,4 @@
-import { Dish } from '../context/AppContext';
+import type { Dish } from '../context/AppContext';
 
 export interface CloudKitchen {
   id: string;

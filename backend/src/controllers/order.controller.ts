@@ -10,9 +10,18 @@ const OrderItemSchema = z.object({
     specialInstructions: z.string().optional()
 });
 
+const AddressDataSchema = z.object({
+    street: z.string(),
+    city: z.string(),
+    state: z.string(),
+    zipCode: z.string(),
+    country: z.string()
+});
+
 const CreateOrderSchema = z.object({
     kitchenId: z.string(),
     addressId: z.string(),
+    addressData: AddressDataSchema.optional(), // For inline address creation
     items: z.array(OrderItemSchema).min(1, 'Order must have at least one item'),
     paymentMethod: z.enum(['card', 'cash', 'wallet']),
     specialInstructions: z.string().optional(),
@@ -37,13 +46,33 @@ export async function createOrder(req: AuthRequest, res: Response) {
         const userId = req.user.userId;
         const validatedData = CreateOrderSchema.parse(req.body);
 
-        // Verify address belongs to user
-        const address = await prisma.address.findUnique({
-            where: { id: validatedData.addressId }
-        });
+        let addressId = validatedData.addressId;
 
-        if (!address || address.userId !== userId) {
-            return res.status(404).json({ message: 'Address not found or does not belong to you' });
+        // Handle inline address creation
+        if (validatedData.addressId === 'temp' && validatedData.addressData) {
+            // Create a new address for the user
+            const newAddress = await prisma.address.create({
+                data: {
+                    userId,
+                    label: 'Delivery Address',
+                    street: validatedData.addressData.street,
+                    city: validatedData.addressData.city,
+                    state: validatedData.addressData.state,
+                    zipCode: validatedData.addressData.zipCode,
+                    country: validatedData.addressData.country,
+                    isDefault: false
+                }
+            });
+            addressId = newAddress.id;
+        } else {
+            // Verify existing address belongs to user
+            const address = await prisma.address.findUnique({
+                where: { id: validatedData.addressId }
+            });
+
+            if (!address || address.userId !== userId) {
+                return res.status(404).json({ message: 'Address not found or does not belong to you' });
+            }
         }
 
         // Verify kitchen exists and is approved
@@ -128,7 +157,7 @@ export async function createOrder(req: AuthRequest, res: Response) {
             data: {
                 userId,
                 kitchenId: validatedData.kitchenId,
-                addressId: validatedData.addressId,
+                addressId: addressId, // Use the addressId variable (either new or existing)
                 subtotal,
                 deliveryFee,
                 tax,
@@ -278,20 +307,42 @@ export async function getMyOrders(req: AuthRequest, res: Response) {
             orderBy: { createdAt: 'desc' }
         });
 
-        // Fetch kitchen details for each order
-        const ordersWithKitchen = await Promise.all(
+        // Fetch kitchen, items, and address details for each order
+        const ordersWithDetails = await Promise.all(
             orders.map(async (order) => {
                 const kitchen = await prisma.kitchen.findUnique({
                     where: { id: order.kitchenId },
                     select: { id: true, name: true, image: true, cuisine: true }
                 });
-                return { ...order, kitchen };
+
+                // Fetch order items
+                const orderItems = await prisma.orderItem.findMany({
+                    where: { orderId: order.id }
+                });
+
+                // Fetch dish details for each item
+                const itemsWithDish = await Promise.all(
+                    orderItems.map(async (item) => {
+                        const dish = await prisma.dish.findUnique({
+                            where: { id: item.dishId },
+                            select: { id: true, name: true, image: true, price: true }
+                        });
+                        return { ...item, dish };
+                    })
+                );
+
+                // Fetch address
+                const address = await prisma.address.findUnique({
+                    where: { id: order.addressId }
+                });
+
+                return { ...order, kitchen, items: itemsWithDish, address };
             })
         );
 
         res.json({
-            count: ordersWithKitchen.length,
-            orders: ordersWithKitchen
+            count: ordersWithDetails.length,
+            orders: ordersWithDetails
         });
     } catch (err) {
         console.error('Get my orders error:', err);
@@ -342,7 +393,27 @@ export async function getKitchenOrders(req: AuthRequest, res: Response) {
                 const address = await prisma.address.findUnique({
                     where: { id: order.addressId }
                 });
-                return { ...order, customer, address };
+
+                // Fetch order items and populate dish details
+                const orderItems = await prisma.orderItem.findMany({
+                    where: { id: { in: order.itemIds } }
+                });
+
+                const itemsWithDishes = await Promise.all(
+                    orderItems.map(async (item) => {
+                        const dish = await prisma.dish.findUnique({
+                            where: { id: item.dishId },
+                            select: { id: true, name: true, price: true, image: true, category: true }
+                        });
+                        return {
+                            quantity: item.quantity,
+                            price: item.price,
+                            dish
+                        };
+                    })
+                );
+
+                return { ...order, customer, address, items: itemsWithDishes };
             })
         );
 
@@ -353,6 +424,63 @@ export async function getKitchenOrders(req: AuthRequest, res: Response) {
     } catch (err) {
         console.error('Get kitchen orders error:', err);
         res.status(500).json({ message: 'Could not fetch kitchen orders', error: err });
+    }
+}
+
+/**
+ * Get all orders (Admin only)
+ */
+export async function getAllOrders(req: AuthRequest, res: Response) {
+    try {
+        if (!req.user) {
+            return res.status(401).json({ message: 'Authentication required' });
+        }
+
+        const userRole = req.user.role;
+
+        // Only admins can access all orders
+        if (userRole !== 'ADMIN') {
+            return res.status(403).json({ message: 'Admin access required' });
+        }
+
+        const { status } = req.query;
+
+        // Build filter
+        const filter: any = {};
+        if (status) {
+            filter.status = String(status).toUpperCase();
+        }
+
+        const orders = await prisma.order.findMany({
+            where: filter,
+            orderBy: { createdAt: 'desc' }
+        });
+
+        // Fetch customer and kitchen details for each order
+        const ordersWithDetails = await Promise.all(
+            orders.map(async (order) => {
+                const customer = await prisma.user.findUnique({
+                    where: { id: order.userId },
+                    select: { id: true, name: true, email: true, phone: true }
+                });
+                const kitchen = await prisma.kitchen.findUnique({
+                    where: { id: order.kitchenId },
+                    select: { id: true, name: true, cuisine: true, image: true }
+                });
+                const address = await prisma.address.findUnique({
+                    where: { id: order.addressId }
+                });
+                return { ...order, customer, kitchen, address };
+            })
+        );
+
+        res.json({
+            count: ordersWithDetails.length,
+            orders: ordersWithDetails
+        });
+    } catch (err) {
+        console.error('Get all orders error:', err);
+        res.status(500).json({ message: 'Could not fetch orders', error: err });
     }
 }
 

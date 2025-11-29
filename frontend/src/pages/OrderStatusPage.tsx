@@ -1,17 +1,90 @@
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import { Header } from '../components/Header';
 import { OrderTimeline } from '../components/OrderTimeline';
-import { useApp } from '../context/AppContext';
+import { orderAPI } from '../services/api';
 import { Button } from '../components/ui/button';
 import { motion } from 'framer-motion';
+
+// TypeScript interfaces for Order structure
+interface Dish {
+  id: string;
+  name: string;
+  price: number;
+}
+
+interface OrderItem {
+  dish: Dish;
+  quantity: number;
+}
+
+interface Address {
+  street: string;
+  city: string;
+  state: string;
+  zipCode: string;
+}
+
+interface Customer {
+  name?: string;
+  phone?: string;
+}
+
+interface Order {
+  id: string;
+  items: OrderItem[];
+  total: number;
+  status: 'pending' | 'preparing' | 'ready' | 'out-for-delivery' | 'delivered' | 'cancelled';
+  customer?: Customer;
+  customerPhone?: string;
+  address?: Address;
+}
 
 export function OrderStatusPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { orders } = useApp();
+  const [order, setOrder] = useState<Order | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const order = orders.find((o) => o.id === id);
+  // Fetch order from API
+  const fetchOrder = async () => {
+    if (!id) return;
+    try {
+      const response = await orderAPI.getById(id);
+      setOrder(response as Order);
+    } catch (error) {
+      console.error('Error fetching order:', error);
+      setOrder(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Initial fetch
+  useEffect(() => {
+    fetchOrder();
+  }, [id]);
+
+  // Poll for updates every 5 seconds (faster for individual order)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchOrder();
+    }, 5000); // 5 seconds
+
+    return () => clearInterval(interval);
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="max-w-7xl mx-auto px-4 py-16 text-center">
+          <p className="text-gray-600">Loading order...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!order) {
     return (
@@ -77,7 +150,7 @@ export function OrderStatusPage() {
           <h2 className="text-gray-900 mb-4">Order Details</h2>
 
           <div className="space-y-3 mb-6">
-            {order.items.map((item, index) => (
+            {order.items.map((item, index: number) => (
               <motion.div
                 key={item.dish.id}
                 initial={{ opacity: 0, x: -20 }}
@@ -117,9 +190,13 @@ export function OrderStatusPage() {
             className="mt-6 pt-6 border-t"
           >
             <h3 className="text-gray-900 mb-3">Delivery Address</h3>
-            <p className="text-gray-600">{order.customerName}</p>
-            <p className="text-gray-600">{order.customerPhone}</p>
-            <p className="text-gray-600">{order.address}</p>
+            <p className="text-gray-600">{order.customer?.name || 'Customer'}</p>
+            <p className="text-gray-600">{order.customer?.phone || order.customerPhone}</p>
+            {order.address && (
+              <p className="text-gray-600">
+                {order.address.street}, {order.address.city}, {order.address.state} {order.address.zipCode}
+              </p>
+            )}
           </motion.div>
         </motion.div>
       </main>

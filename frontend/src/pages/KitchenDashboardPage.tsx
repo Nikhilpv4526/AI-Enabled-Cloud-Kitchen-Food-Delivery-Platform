@@ -1,26 +1,63 @@
+import { useState, useEffect } from 'react';
 import { Header } from '../components/Header';
-import { useApp } from '../context/AppContext';
+import { orderAPI } from '../services/api';
 import { Clock, ChefHat } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 
+interface KitchenOrder {
+  id: string;
+  status: string;
+  createdAt: string;
+  total: number;
+  customer: {
+    name: string;
+    phone: string;
+  };
+  items: any[];
+}
+
 export function KitchenDashboardPage() {
-  const { orders, updateOrderStatus } = useApp();
+  const [orders, setOrders] = useState<KitchenOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchKitchenOrders();
+  }, []);
+
+  const fetchKitchenOrders = async () => {
+    try {
+      console.log('🔍 Fetching kitchen orders...');
+      setLoading(true);
+      const response: any = await orderAPI.getKitchenOrders();
+      console.log('📦 Kitchen orders response:', response);
+      setOrders(response.orders || []);
+      setError(null);
+    } catch (err: any) {
+      console.error('❌ Fetch kitchen orders error:', err);
+      setError(err.message || 'Failed to load orders');
+      toast.error('Failed to load orders');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const activeOrders = orders.filter(
-    (order) => !['delivered', 'cancelled'].includes(order.status)
+    (order) => !['DELIVERED', 'CANCELLED'].includes(order.status)
   );
 
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'pending':
+    switch (status.toUpperCase()) {
+      case 'PENDING':
         return 'bg-yellow-100 text-yellow-700';
-      case 'preparing':
+      case 'CONFIRMED':
+      case 'PREPARING':
         return 'bg-blue-100 text-blue-700';
-      case 'ready':
+      case 'READY':
         return 'bg-green-100 text-green-700';
-      case 'out-for-delivery':
+      case 'OUT_FOR_DELIVERY':
         return 'bg-purple-100 text-purple-700';
       default:
         return 'bg-gray-100 text-gray-700';
@@ -28,20 +65,61 @@ export function KitchenDashboardPage() {
   };
 
   const getNextStatus = (currentStatus: string) => {
-    const flow = ['pending', 'preparing', 'ready', 'out-for-delivery', 'delivered'];
-    const currentIndex = flow.indexOf(currentStatus);
+    const flow = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'DELIVERED'];
+    const currentIndex = flow.indexOf(currentStatus.toUpperCase());
     return flow[currentIndex + 1] || currentStatus;
   };
 
-  const handleUpdateStatus = (orderId: string, status: any, nextStatus: string) => {
-    updateOrderStatus(orderId, status);
-    toast.success(`Order marked as ${nextStatus.replace('-', ' ')}`);
+  const handleUpdateStatus = async (orderId: string, nextStatus: string) => {
+    try {
+      await orderAPI.updateStatus(orderId, nextStatus);
+      toast.success(`Order marked as ${nextStatus.toLowerCase().replace('_', ' ')}`);
+      // Refresh orders
+      fetchKitchenOrders();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to update order status');
+    }
   };
 
-  const handleCancelOrder = (orderId: string) => {
-    updateOrderStatus(orderId, 'cancelled');
-    toast.error('Order cancelled');
+  const handleCancelOrder = async (orderId: string) => {
+    try {
+      await orderAPI.updateStatus(orderId, 'CANCELLED');
+      toast.error('Order cancelled');
+      // Refresh orders
+      fetchKitchenOrders();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to cancel order');
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-gray-50">
+        <Header />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          <div className="text-center py-12">
+            <p className="text-gray-600">Loading orders...</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-gray-50">
+        <Header />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          <div className="text-center py-12">
+            <p className="text-red-600">{error}</p>
+            <Button onClick={fetchKitchenOrders} className="mt-4">
+              Retry
+            </Button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-gray-50">
@@ -95,8 +173,8 @@ export function KitchenDashboardPage() {
               >
                 <div className="flex items-start justify-between mb-4">
                   <div>
-                    <h3 className="text-gray-900 mb-1">{order.id}</h3>
-                    <p className="text-gray-600 text-sm">{order.customerName}</p>
+                    <h3 className="text-gray-900 mb-1">#{order.id.slice(-8)}</h3>
+                    <p className="text-gray-600 text-sm">{order.customer?.name || 'Customer'}</p>
                   </div>
                   <motion.div
                     initial={{ scale: 0 }}
@@ -104,27 +182,14 @@ export function KitchenDashboardPage() {
                     transition={{ delay: index * 0.1 + 0.2 }}
                     className={`px-3 py-1 rounded-full text-sm ${getStatusColor(order.status)}`}
                   >
-                    {order.status.replace('-', ' ')}
+                    {order.status.replace('_', ' ')}
                   </motion.div>
                 </div>
 
                 <div className="space-y-2 mb-4">
-                  {order.items.map((item) => (
-                    <motion.div
-                      key={item.dish.id}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.1 + 0.3 }}
-                      className="flex justify-between text-sm"
-                    >
-                      <span className="text-gray-600">
-                        {item.quantity}x {item.dish.name}
-                      </span>
-                      <span className="text-gray-900">
-                        ${(item.dish.price * item.quantity).toFixed(2)}
-                      </span>
-                    </motion.div>
-                  ))}
+                  <div className="text-sm text-gray-600">
+                    Total: ${order.total.toFixed(2)}
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2 text-gray-500 text-sm mb-4 pb-4 border-b">
@@ -138,14 +203,14 @@ export function KitchenDashboardPage() {
                 </div>
 
                 <div className="space-y-2">
-                  {order.status !== 'out-for-delivery' && (
+                  {order.status !== 'OUT_FOR_DELIVERY' && order.status !== 'DELIVERED' && (
                     <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                       <Button
-                        onClick={() => handleUpdateStatus(order.id, getNextStatus(order.status) as any, getNextStatus(order.status))}
+                        onClick={() => handleUpdateStatus(order.id, getNextStatus(order.status))}
                         className="w-full bg-orange-500 hover:bg-orange-600"
                         size="sm"
                       >
-                        Mark as {getNextStatus(order.status).replace('-', ' ')}
+                        Mark as {getNextStatus(order.status).replace('_', ' ')}
                       </Button>
                     </motion.div>
                   )}

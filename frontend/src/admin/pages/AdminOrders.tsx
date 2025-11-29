@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useState, useEffect } from 'react';
+import { orderAPI } from '../../services/api';
 import { Search, Filter, Download, Eye } from 'lucide-react';
 import { Input } from '../../components/ui/input';
 import { Button } from '../../components/ui/button';
@@ -19,31 +19,92 @@ import {
   SelectValue,
 } from '../../components/ui/select';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
+
+interface AdminOrder {
+  id: string;
+  status: string;
+  total: number;
+  createdAt: string;
+  customer: {
+    name: string;
+    phone: string;
+  };
+  kitchen: {
+    name: string;
+  };
+  items: any[];
+}
 
 export function AdminOrders() {
-  const { orders } = useApp();
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
+  useEffect(() => {
+    fetchAllOrders();
+  }, []);
+
+  const fetchAllOrders = async () => {
+    try {
+      setLoading(true);
+      const response: any = await orderAPI.getAllOrders();
+      setOrders(response.orders || []);
+      setError(null);
+    } catch (err: any) {
+      console.error('Fetch all orders error:', err);
+      setError(err.message || 'Failed to load orders');
+      toast.error('Failed to load orders');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const filteredOrders = orders.filter(order => {
-    const matchesSearch = 
+    const matchesSearch =
       order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      order.customerName.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
+      order.customer?.name?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilter === 'all' || order.status.toLowerCase() === statusFilter.toLowerCase();
     return matchesSearch && matchesStatus;
   });
 
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'pending': return 'bg-yellow-100 text-yellow-700';
-      case 'preparing': return 'bg-blue-100 text-blue-700';
-      case 'ready': return 'bg-green-100 text-green-700';
-      case 'out-for-delivery': return 'bg-purple-100 text-purple-700';
-      case 'delivered': return 'bg-green-100 text-green-700';
-      case 'cancelled': return 'bg-red-100 text-red-700';
+    switch (status.toUpperCase()) {
+      case 'PENDING': return 'bg-yellow-100 text-yellow-700';
+      case 'CONFIRMED':
+      case 'PREPARING': return 'bg-blue-100 text-blue-700';
+      case 'READY': return 'bg-green-100 text-green-700';
+      case 'OUT_FOR_DELIVERY': return 'bg-purple-100 text-purple-700';
+      case 'DELIVERED': return 'bg-green-100 text-green-700';
+      case 'CANCELLED': return 'bg-red-100 text-red-700';
       default: return 'bg-gray-100 text-gray-700';
     }
   };
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="text-center py-12">
+          <p className="text-gray-600">Loading orders...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div className="text-center py-12">
+          <p className="text-red-600">{error}</p>
+          <Button onClick={fetchAllOrders} className="mt-4">
+            Retry
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -89,9 +150,10 @@ export function AdminOrders() {
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
               <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="confirmed">Confirmed</SelectItem>
               <SelectItem value="preparing">Preparing</SelectItem>
               <SelectItem value="ready">Ready</SelectItem>
-              <SelectItem value="out-for-delivery">Out for Delivery</SelectItem>
+              <SelectItem value="out_for_delivery">Out for Delivery</SelectItem>
               <SelectItem value="delivered">Delivered</SelectItem>
               <SelectItem value="cancelled">Cancelled</SelectItem>
             </SelectContent>
@@ -115,7 +177,7 @@ export function AdminOrders() {
               <TableRow>
                 <TableHead>Order ID</TableHead>
                 <TableHead>Customer</TableHead>
-                <TableHead>Items</TableHead>
+                <TableHead>Kitchen</TableHead>
                 <TableHead>Total</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Date</TableHead>
@@ -138,22 +200,22 @@ export function AdminOrders() {
                     transition={{ delay: 0.3 + index * 0.02 }}
                     className="border-b hover:bg-gray-50 transition-colors"
                   >
-                    <TableCell className="text-gray-900">{order.id}</TableCell>
+                    <TableCell className="text-gray-900">#{order.id.slice(-8)}</TableCell>
                     <TableCell>
                       <div>
-                        <p className="text-gray-900">{order.customerName}</p>
-                        <p className="text-sm text-gray-500">{order.customerPhone}</p>
+                        <p className="text-gray-900">{order.customer?.name || 'N/A'}</p>
+                        <p className="text-sm text-gray-500">{order.customer?.phone || 'N/A'}</p>
                       </div>
                     </TableCell>
                     <TableCell className="text-gray-600">
-                      {order.items.length} items
+                      {order.kitchen?.name || 'N/A'}
                     </TableCell>
                     <TableCell className="text-gray-900">
-                      ${(order.total + 2.99).toFixed(2)}
+                      ${order.total.toFixed(2)}
                     </TableCell>
                     <TableCell>
                       <span className={`px-3 py-1 rounded-full text-sm ${getStatusColor(order.status)}`}>
-                        {order.status.replace('-', ' ')}
+                        {order.status.replace('_', ' ')}
                       </span>
                     </TableCell>
                     <TableCell className="text-gray-600 text-sm">

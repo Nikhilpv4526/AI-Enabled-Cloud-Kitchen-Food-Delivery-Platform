@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { Header } from '../components/Header';
 import { KitchenCard } from '../components/KitchenCard';
 import { SearchBar } from '../components/SearchBar';
-import { mockCloudKitchens } from '../utils/mockData';
 import { useApp } from '../context/AppContext';
 import { motion } from 'framer-motion';
 import { Filter } from 'lucide-react';
@@ -14,12 +13,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../components/ui/select';
+import { kitchenAPI } from '../services/api';
+import { RecommendationsSection } from '../components/recommendations/RecommendationsSection';
+
+interface Kitchen {
+  id: string;
+  name: string;
+  description: string;
+  cuisine: string;
+  rating: number;
+  image: string;
+  deliveryTime: string;
+  minimumOrder: number;
+}
 
 export function HomePage() {
   const { currentUser } = useApp();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [cuisineFilter, setCuisineFilter] = useState('all');
+  const [kitchens, setKitchens] = useState<Kitchen[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!currentUser) {
@@ -32,23 +46,58 @@ export function HomePage() {
     }
   }, [currentUser, navigate]);
 
-  const filteredKitchens = mockCloudKitchens.filter(kitchen => {
+  useEffect(() => {
+    async function fetchKitchens() {
+      try {
+        setLoading(true);
+        const response: any = await kitchenAPI.getAll();
+        const fetchedKitchens = (response.kitchens || []).map((k: any) => ({
+          ...k,
+          rating: k.rating || 4.5
+        }));
+        setKitchens(fetchedKitchens);
+      } catch (error) {
+        console.error('Error fetching kitchens:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if (currentUser?.role === 'customer') {
+      fetchKitchens();
+    }
+  }, [currentUser]);
+
+  const filteredKitchens = kitchens.filter(kitchen => {
     const matchesSearch = kitchen.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         kitchen.cuisine.toLowerCase().includes(searchQuery.toLowerCase());
+      kitchen.cuisine.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCuisine = cuisineFilter === 'all' || kitchen.cuisine === cuisineFilter;
     return matchesSearch && matchesCuisine;
   });
 
-  const cuisines = ['all', ...Array.from(new Set(mockCloudKitchens.map(k => k.cuisine)))];
+  const cuisines = ['all', ...Array.from(new Set(kitchens.map(k => k.cuisine)))];
 
   if (!currentUser || currentUser.role !== 'customer') {
     return null;
   }
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-gray-50">
+        <Header />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="text-center py-16">
+            <p className="text-gray-500">Loading kitchens...</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-gray-50">
       <Header />
-      
+
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -60,6 +109,9 @@ export function HomePage() {
           <p className="text-gray-600">Choose from our partner kitchens and get fresh food delivered to your door</p>
         </motion.div>
 
+        {/* AI Recommendations */}
+        <RecommendationsSection />
+
         {/* Search and Filters */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -68,9 +120,9 @@ export function HomePage() {
           className="mb-6 flex flex-col sm:flex-row gap-4"
         >
           <div className="flex-1">
-            <SearchBar 
-              onSearch={setSearchQuery} 
-              placeholder="Search kitchens or cuisines..." 
+            <SearchBar
+              onSearch={setSearchQuery}
+              placeholder="Search kitchens or cuisines..."
             />
           </div>
           <Select value={cuisineFilter} onValueChange={setCuisineFilter}>

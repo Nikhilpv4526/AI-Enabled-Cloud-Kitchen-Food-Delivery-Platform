@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { Trash2, Plus, Minus, ShoppingBag } from 'lucide-react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
+import { userAPI } from '../services/api';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -14,10 +15,14 @@ export function CartPage() {
   const { cart, removeFromCart, updateQuantity, createOrder, currentUser } = useApp();
   const navigate = useNavigate();
   const [showCheckout, setShowCheckout] = useState(false);
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [customerInfo, setCustomerInfo] = useState({
     name: currentUser?.name || '',
     phone: '',
-    address: '',
+    street: '',
+    city: '',
+    state: '',
+    zipCode: '',
   });
 
   const total = cart.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
@@ -27,14 +32,85 @@ export function CartPage() {
     setShowCheckout(true);
   };
 
-  const handlePlaceOrder = () => {
-    if (!customerInfo.name || !customerInfo.phone || !customerInfo.address) {
-      toast.error('Please fill in all fields');
+  const handlePlaceOrder = async () => {
+    // Check if user is logged in
+    if (!currentUser) {
+      toast.error('Please login to place an order');
+      navigate('/login');
       return;
     }
-    const order = createOrder(customerInfo);
-    toast.success('Order placed successfully!');
-    navigate(`/order/${order.id}`);
+
+    if (!customerInfo.name || !customerInfo.phone || !customerInfo.street || !customerInfo.city) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    if (cart.length === 0) {
+      toast.error('Your cart is empty');
+      return;
+    }
+
+    // Get kitchenId from first item (all items should be from same kitchen)
+    const kitchenId = cart[0].dish.kitchenId;
+
+    // Verify all items are from same kitchen
+    const allFromSameKitchen = cart.every(item => item.dish.kitchenId === kitchenId);
+    if (!allFromSameKitchen) {
+      toast.error('All items must be from the same kitchen');
+      return;
+    }
+
+    setIsPlacingOrder(true);
+
+    try {
+      // Check if auth token exists
+      const token = localStorage.getItem('authToken');
+      console.log('Auth token exists:', !!token);
+      if (!token) {
+        toast.error('Please login to place an order');
+        navigate('/login');
+        return;
+      }
+
+      // Create order with inline address data
+      const orderData = {
+        kitchenId,
+        addressId: 'temp', // Signal to backend to create address inline
+        addressData: {
+          street: customerInfo.street,
+          city: customerInfo.city,
+          state: customerInfo.state || 'Karnataka',
+          zipCode: customerInfo.zipCode || '570008',
+          country: 'India',
+        },
+        items: cart.map(item => ({
+          dishId: item.dish.id,
+          quantity: item.quantity,
+        })),
+        paymentMethod: 'cash' as const,
+        specialInstructions: '',
+      };
+
+      console.log('Creating order with data:', orderData);
+
+      // Create order (address will be created inline by backend)
+      const order = await createOrder(orderData);
+
+      toast.success('Order placed successfully!');
+      navigate(`/order/${order.id}`);
+    } catch (error: any) {
+      console.error('Place order error:', error);
+      console.error('Error details:', error.response || error.message);
+
+      if (error.message.includes('Session expired') || error.message.includes('login')) {
+        toast.error(error.message);
+        navigate('/login');
+      } else {
+        toast.error(error.message || 'Failed to place order. Please try again.');
+      }
+    } finally {
+      setIsPlacingOrder(false);
+    }
   };
 
   const handleRemoveItem = (dishId: string, dishName: string) => {
@@ -187,7 +263,7 @@ export function CartPage() {
                     exit={{ opacity: 0, x: -20 }}
                   >
                     <h2 className="text-gray-900 mb-4">Order Summary</h2>
-                    
+
                     <div className="space-y-3 mb-6">
                       <div className="flex justify-between text-gray-600">
                         <span>Subtotal</span>
@@ -224,7 +300,7 @@ export function CartPage() {
                     exit={{ opacity: 0, x: -20 }}
                   >
                     <h2 className="text-gray-900 mb-4">Delivery Details</h2>
-                    
+
                     <div className="space-y-4 mb-6">
                       <motion.div
                         initial={{ opacity: 0, y: 10 }}
@@ -264,16 +340,66 @@ export function CartPage() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.3 }}
                       >
-                        <Label htmlFor="address">Delivery Address</Label>
+                        <Label htmlFor="street">Street Address</Label>
                         <Input
-                          id="address"
-                          value={customerInfo.address}
+                          id="street"
+                          value={customerInfo.street}
                           onChange={(e) =>
-                            setCustomerInfo({ ...customerInfo, address: e.target.value })
+                            setCustomerInfo({ ...customerInfo, street: e.target.value })
                           }
-                          placeholder="123 Main St, City, State"
+                          placeholder="123 Main St"
                         />
                       </motion.div>
+
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.4 }}
+                      >
+                        <Label htmlFor="city">City</Label>
+                        <Input
+                          id="city"
+                          value={customerInfo.city}
+                          onChange={(e) =>
+                            setCustomerInfo({ ...customerInfo, city: e.target.value })
+                          }
+                          placeholder="New York"
+                        />
+                      </motion.div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <motion.div
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.5 }}
+                        >
+                          <Label htmlFor="state">State</Label>
+                          <Input
+                            id="state"
+                            value={customerInfo.state}
+                            onChange={(e) =>
+                              setCustomerInfo({ ...customerInfo, state: e.target.value })
+                            }
+                            placeholder="NY"
+                          />
+                        </motion.div>
+
+                        <motion.div
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.5 }}
+                        >
+                          <Label htmlFor="zipCode">ZIP Code</Label>
+                          <Input
+                            id="zipCode"
+                            value={customerInfo.zipCode}
+                            onChange={(e) =>
+                              setCustomerInfo({ ...customerInfo, zipCode: e.target.value })
+                            }
+                            placeholder="10001"
+                          />
+                        </motion.div>
+                      </div>
 
                       <div className="pt-3 border-t">
                         <div className="flex justify-between mb-2">
@@ -290,8 +416,9 @@ export function CartPage() {
                         <Button
                           onClick={handlePlaceOrder}
                           className="w-full bg-orange-500 hover:bg-orange-600"
+                          disabled={isPlacingOrder}
                         >
-                          Place Order
+                          {isPlacingOrder ? 'Placing Order...' : 'Place Order'}
                         </Button>
                       </motion.div>
                       <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
-import { authAPI } from '../services/api';
+import { authAPI, orderAPI } from '../services/api';
 export interface Dish {
   id: string;
   name: string;
@@ -37,10 +37,17 @@ interface AppContextType {
   updateQuantity: (dishId: string, quantity: number) => void;
   clearCart: () => void;
   orders: Order[];
-  createOrder: (customerInfo: { name: string; phone: string; address: string }) => Order;
-  updateOrderStatus: (orderId: string, status: Order['status']) => void;
+  createOrder: (orderData: {
+    kitchenId: string;
+    addressId: string;
+    items: { dishId: string; quantity: number; specialInstructions?: string }[];
+    paymentMethod: 'card' | 'cash' | 'wallet';
+    specialInstructions?: string;
+  }) => Promise<Order>;
+  fetchOrders: () => Promise<void>;
+  updateOrderStatus: (orderId: string, status: Order['status']) => Promise<void>;
   currentUser: { name: string; email: string; role: 'customer' | 'kitchen' | 'admin' } | null;
-  login: (email: string, password: string, role?: 'customer' | 'kitchen' | 'admin') => void;
+  login: (email: string, password: string, role?: 'customer' | 'kitchen' | 'admin') => Promise<{ name: string; email: string; role: 'customer' | 'kitchen' | 'admin' }>;
   signup: (name: string, email: string, password: string) => void;
   logout: () => void;
 }
@@ -86,32 +93,73 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCart([]);
   };
 
-  const createOrder = (customerInfo: { name: string; phone: string; address: string }) => {
-    const total = cart.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
-    const newOrder: Order = {
-      id: `ORD-${Date.now()}`,
-      items: [...cart],
-      total,
-      status: 'pending',
-      customerName: customerInfo.name,
-      customerPhone: customerInfo.phone,
-      address: customerInfo.address,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-    setOrders((prev) => [newOrder, ...prev]);
-    clearCart();
-    return newOrder;
+  const createOrder = async (orderData: {
+    kitchenId: string;
+    addressId: string;
+    items: { dishId: string; quantity: number; specialInstructions?: string }[];
+    paymentMethod: 'card' | 'cash' | 'wallet';
+    specialInstructions?: string;
+  }) => {
+    try {
+      const response: any = await orderAPI.create(orderData);
+
+      // Add the new order to local state
+      const newOrder: Order = {
+        id: response.order.id,
+        items: cart, // Keep cart items for display
+        total: response.order.total,
+        status: response.order.status.toLowerCase() as Order['status'],
+        customerName: currentUser?.name || '',
+        customerPhone: response.order.customerPhone,
+        address: '', // Will be populated from address lookup
+        createdAt: new Date(response.order.createdAt),
+        updatedAt: new Date(response.order.updatedAt),
+      };
+
+      setOrders((prev) => [newOrder, ...prev]);
+      clearCart();
+      return newOrder;
+    } catch (error: any) {
+      console.error('Create order error:', error);
+      throw new Error(error.message || 'Failed to create order');
+    }
   };
 
-  const updateOrderStatus = (orderId: string, status: Order['status']) => {
-    setOrders((prev) =>
-      prev.map((order) =>
-        order.id === orderId
-          ? { ...order, status, updatedAt: new Date() }
-          : order
-      )
-    );
+  const fetchOrders = async () => {
+    try {
+      const response: any = await orderAPI.getMyOrders();
+      // Transform backend orders to match frontend Order type
+      const transformedOrders: Order[] = response.orders.map((order: any) => ({
+        id: order.id,
+        items: [], // Items would need to be fetched separately or included in response
+        total: order.total,
+        status: order.status.toLowerCase() as Order['status'],
+        customerName: currentUser?.name || '',
+        customerPhone: order.customerPhone,
+        address: order.address?.street || '',
+        createdAt: new Date(order.createdAt),
+        updatedAt: new Date(order.updatedAt),
+      }));
+      setOrders(transformedOrders);
+    } catch (error) {
+      console.error('Fetch orders error:', error);
+    }
+  };
+
+  const updateOrderStatus = async (orderId: string, status: Order['status']) => {
+    try {
+      await orderAPI.updateStatus(orderId, status.toUpperCase());
+      setOrders((prev) =>
+        prev.map((order) =>
+          order.id === orderId
+            ? { ...order, status, updatedAt: new Date() }
+            : order
+        )
+      );
+    } catch (error) {
+      console.error('Update order status error:', error);
+      throw error;
+    }
   };
 
   const login = async (
@@ -121,23 +169,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
   ) => {
     try {
       const response = await authAPI.login(email, password, role);
-  
+
       // Save user from backend response
-      setCurrentUser({
+      const userData = {
         name: response.user.name,
         email: response.user.email,
         role: response.user.role?.toLowerCase() as 'customer' | 'kitchen' | 'admin',
-      });
+      };
+
+      setCurrentUser(userData);
+      return userData; // Return user data for immediate use
     } catch (err: any) {
       throw new Error(err.message || 'Login failed');
     }
   };
-  
+
 
   const signup = async (name: string, email: string, password: string) => {
     try {
       const response = await authAPI.signup(name, email, password);
-  
+
       setCurrentUser({
         name: response.user.name,
         email: response.user.email,
@@ -147,7 +198,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       throw new Error(err.message || 'Signup failed');
     }
   };
-  
+
 
   const logout = () => {
     setCurrentUser(null);
@@ -164,6 +215,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         clearCart,
         orders,
         createOrder,
+        fetchOrders,
         updateOrderStatus,
         currentUser,
         login,

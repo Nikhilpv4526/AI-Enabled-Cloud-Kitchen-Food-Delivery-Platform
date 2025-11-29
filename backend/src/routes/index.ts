@@ -14,6 +14,7 @@ import adminKitchenRoutes from './adminKitchen.routes';
 import paymentRoutes from './payment.routes';
 import uploadRoutes from './upload.routes';
 import emailRoutes from './email.routes';
+import analyticsRoutes from './analytics.routes';
 
 export function setupRoutes(app: Express) {
   app.use('/api/auth', authRoutes);
@@ -31,6 +32,7 @@ export function setupRoutes(app: Express) {
   app.use('/api', paymentRoutes);
   app.use('/api', uploadRoutes);
   app.use('/api', emailRoutes);
+  app.use('/api/analytics', analyticsRoutes); // Kitchen analytics routes
 }
 
 

@@ -16,15 +16,36 @@ export function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-  
+
     try {
-      await login(email, password, 'customer'); // wait for API
-      navigate('/'); // login success
+      // Detect role from email
+      let role: 'customer' | 'kitchen' | 'admin' = 'customer';
+      if (email.includes('@kitchen.com')) {
+        role = 'kitchen';
+      } else if (email.includes('@cloudkitchen.com')) {
+        role = 'admin';
+      }
+
+      console.log('🔐 Logging in with role:', role, 'for email:', email);
+      const userData = await login(email, password, role);
+      console.log('✅ Login successful, user data:', userData);
+
+      // Redirect based on role from returned user data
+      if (userData.role === 'admin') {
+        console.log('➡️ Redirecting to /admin');
+        navigate('/admin');
+      } else if (userData.role === 'kitchen') {
+        console.log('➡️ Redirecting to /kitchen');
+        navigate('/kitchen');
+      } else {
+        console.log('➡️ Redirecting to /');
+        navigate('/'); // customer or default
+      }
     } catch (error: any) {
       toast.error(error.message || "Invalid login details");
     }
   };
-  
+
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white flex items-center justify-center p-4">

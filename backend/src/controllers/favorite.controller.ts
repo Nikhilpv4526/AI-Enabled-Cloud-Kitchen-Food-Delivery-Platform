@@ -3,15 +3,42 @@ import { prisma } from '../config/database';
 import { z } from 'zod';
 
 const FavoriteSchema = z.object({
-  userId: z.string(),
   dishId: z.string(),
 });
 
+// Add to favorites
 export async function addFavorite(req: Request, res: Response) {
   try {
-    const data = FavoriteSchema.parse(req.body);
-    const favorite = await prisma.favorite.create({ data });
-    res.status(201).json(favorite);
+    const userId = (req as any).user.userId;
+    const { dishId } = FavoriteSchema.parse(req.body);
+
+    // Check if dish exists
+    const dish = await prisma.dish.findUnique({
+      where: { id: dishId }
+    });
+
+    if (!dish) {
+      return res.status(404).json({ error: 'Dish not found' });
+    }
+
+    // Check if already favorited
+    const existingFavorite = await prisma.favorite.findFirst({
+      where: { userId, dishId }
+    });
+
+    if (existingFavorite) {
+      return res.status(400).json({ error: 'Dish already in favorites' });
+    }
+
+    // Add to favorites
+    const favorite = await prisma.favorite.create({
+      data: { userId, dishId }
+    });
+
+    res.status(201).json({
+      message: 'Added to favorites',
+      favorite
+    });
   } catch (err) {
     if (err instanceof z.ZodError) {
       return res.status(400).json({ message: 'Validation error', errors: err.errors });
@@ -20,25 +47,84 @@ export async function addFavorite(req: Request, res: Response) {
   }
 }
 
+// Remove from favorites
 export async function removeFavorite(req: Request, res: Response) {
   try {
-    const userId = (req as any).user?.userId;
+    const userId = (req as any).user.id;
     const { dishId } = req.params;
-    if (!userId || !dishId) return res.status(400).json({ message: 'Missing userId or dishId' });
-    await prisma.favorite.deleteMany({ where: { userId, dishId } });
-    res.status(204).end();
+
+    if (!dishId) {
+      return res.status(400).json({ message: 'Dish ID is required' });
+    }
+
+    // Find and delete favorite
+    const favorite = await prisma.favorite.findFirst({
+      where: { userId, dishId }
+    });
+
+    if (!favorite) {
+      return res.status(404).json({ error: 'Favorite not found' });
+    }
+
+    await prisma.favorite.delete({
+      where: { id: favorite.id }
+    });
+
+    res.json({ message: 'Removed from favorites' });
   } catch (err) {
     res.status(500).json({ message: 'Could not remove favorite', error: err });
   }
 }
 
+// Get user's favorites with dish and kitchen details
 export async function getFavorites(req: Request, res: Response) {
   try {
-    const userId = (req as any).user?.userId;
-    if (!userId) return res.status(400).json({ message: 'userId missing' });
-    const favorites = await prisma.favorite.findMany({ where: { userId } });
-    res.json(favorites);
+    const userId = (req as any).user.id;
+
+    const favorites = await prisma.favorite.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    // Get dish details for each favorite
+    const dishIds = favorites.map(f => f.dishId);
+    const dishes = await prisma.dish.findMany({
+      where: { id: { in: dishIds } }
+    });
+
+    // Get kitchen details for each dish
+    const kitchenIds = [...new Set(dishes.map(d => d.kitchenId))];
+    const kitchens = await prisma.kitchen.findMany({
+      where: { id: { in: kitchenIds } }
+    });
+
+    // Map dishes with kitchen info
+    const dishesWithKitchen = dishes.map(dish => ({
+      ...dish,
+      kitchen: kitchens.find(k => k.id === dish.kitchenId)
+    }));
+
+    res.json({
+      favorites: dishesWithKitchen,
+      count: dishesWithKitchen.length
+    });
   } catch (err) {
     res.status(500).json({ message: 'Could not fetch favorites', error: err });
+  }
+}
+
+// Check if dish is favorited
+export async function checkFavorite(req: Request, res: Response) {
+  try {
+    const userId = (req as any).user.id;
+    const { dishId } = req.params;
+
+    const favorite = await prisma.favorite.findFirst({
+      where: { userId, dishId }
+    });
+
+    res.json({ isFavorite: !!favorite });
+  } catch (err) {
+    res.status(500).json({ message: 'Could not check favorite', error: err });
   }
 }

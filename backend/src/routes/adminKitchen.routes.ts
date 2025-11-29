@@ -19,4 +19,15 @@ router.get('/kitchens', getAllKitchensAdmin);
 router.patch('/kitchens/:id/approve', approveKitchen);
 router.patch('/kitchens/:id/reject', rejectKitchen);
 
+// Admin user management routes (placeholder - to be implemented)
+router.get('/users', async (req, res) => {
+    // TODO: Implement getAllUsers controller
+    res.json({ users: [], message: 'User management coming soon' });
+});
+
+router.get('/users/:id', async (req, res) => {
+    // TODO: Implement getUserById controller
+    res.json({ user: null, message: 'User details coming soon' });
+});
+
 export default router;

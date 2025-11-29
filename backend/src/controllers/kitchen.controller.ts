@@ -38,13 +38,14 @@ const RegisterKitchenSchema = z.object({
 export async function getAllKitchens(req: Request, res: Response) {
   try {
     const { cuisine, search } = req.query;
-    const filter: any = { isApproved: true }; // Only show approved kitchens
+    const filter: any = { isApproved: true, isActive: true }; // Only show approved and active kitchens
     if (cuisine) filter.cuisine = cuisine;
     if (search) filter.name = { contains: String(search), mode: 'insensitive' };
 
     const kitchens = await prisma.kitchen.findMany({ where: filter });
-    res.json(kitchens);
+    res.json({ kitchens, count: kitchens.length });
   } catch (err) {
+    console.error('Get kitchens error:', err);
     res.status(500).json({ message: 'Could not fetch kitchens', error: err });
   }
 }
