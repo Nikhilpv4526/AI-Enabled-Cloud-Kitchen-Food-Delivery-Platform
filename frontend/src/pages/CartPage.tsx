@@ -10,6 +10,7 @@ import { Label } from '../components/ui/label';
 import { ImageWithFallback } from '../components/figma/ImageWithFallback';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
+import { PromoCodeInput } from '../components/promo/PromoCodeInput';
 
 export function CartPage() {
   const { cart, removeFromCart, updateQuantity, createOrder, currentUser } = useApp();
@@ -24,6 +25,8 @@ export function CartPage() {
     state: '',
     zipCode: '',
   });
+  const [discount, setDiscount] = useState(0);
+  const [promoCode, setPromoCode] = useState('');
 
   const total = cart.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
 
@@ -64,7 +67,7 @@ export function CartPage() {
 
     try {
       // Check if auth token exists
-      const token = localStorage.getItem('authToken');
+      const token = localStorage.getItem('token');
       console.log('Auth token exists:', !!token);
       if (!token) {
         toast.error('Please login to place an order');
@@ -401,11 +404,45 @@ export function CartPage() {
                         </motion.div>
                       </div>
 
+                      {/* Promo Code Section */}
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.6 }}
+                        className="pt-4"
+                      >
+                        <PromoCodeInput
+                          orderTotal={total}
+                          onPromoApplied={(discountAmount: number, code: string) => {
+                            setDiscount(discountAmount);
+                            setPromoCode(code);
+                          }}
+                          onPromoRemoved={() => {
+                            setDiscount(0);
+                            setPromoCode('');
+                          }}
+                        />
+                      </motion.div>
+
                       <div className="pt-3 border-t">
-                        <div className="flex justify-between mb-2">
-                          <span className="text-gray-900">Total</span>
-                          <span className="text-orange-500">
-                            ${(total + 2.99).toFixed(2)}
+                        <div className="flex justify-between mb-2 text-gray-600">
+                          <span>Subtotal</span>
+                          <span>${total.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between mb-2 text-gray-600">
+                          <span>Delivery Fee</span>
+                          <span>$2.99</span>
+                        </div>
+                        {discount > 0 && (
+                          <div className="flex justify-between mb-2 text-green-600">
+                            <span>Promo Discount</span>
+                            <span>-${discount.toFixed(2)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between mb-2 pt-2 border-t">
+                          <span className="text-gray-900 font-semibold">Total</span>
+                          <span className="text-orange-500 font-semibold">
+                            ${(total + 2.99 - discount).toFixed(2)}
                           </span>
                         </div>
                       </div>

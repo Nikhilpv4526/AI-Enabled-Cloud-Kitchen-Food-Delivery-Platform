@@ -1,0 +1,11 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const favorite_controller_1 = require("../controllers/favorite.controller");
+const auth_middleware_1 = require("../middleware/auth.middleware");
+const router = (0, express_1.Router)();
+router.post('/users/favorites', auth_middleware_1.authenticateJWT, favorite_controller_1.addFavorite);
+router.delete('/users/favorites/:dishId', auth_middleware_1.authenticateJWT, favorite_controller_1.removeFavorite);
+router.get('/users/favorites', auth_middleware_1.authenticateJWT, favorite_controller_1.getFavorites);
+router.get('/users/favorites/check/:dishId', auth_middleware_1.authenticateJWT, favorite_controller_1.checkFavorite);
+exports.default = router;

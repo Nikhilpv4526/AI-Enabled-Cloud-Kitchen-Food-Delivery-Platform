@@ -50,7 +50,7 @@ export async function addFavorite(req: Request, res: Response) {
 // Remove from favorites
 export async function removeFavorite(req: Request, res: Response) {
   try {
-    const userId = (req as any).user.id;
+    const userId = (req as any).user.userId;
     const { dishId } = req.params;
 
     if (!dishId) {
@@ -79,7 +79,7 @@ export async function removeFavorite(req: Request, res: Response) {
 // Get user's favorites with dish and kitchen details
 export async function getFavorites(req: Request, res: Response) {
   try {
-    const userId = (req as any).user.id;
+    const userId = (req as any).user.userId;
 
     const favorites = await prisma.favorite.findMany({
       where: { userId },
@@ -116,7 +116,7 @@ export async function getFavorites(req: Request, res: Response) {
 // Check if dish is favorited
 export async function checkFavorite(req: Request, res: Response) {
   try {
-    const userId = (req as any).user.id;
+    const userId = (req as any).user.userId;
     const { dishId } = req.params;
 
     const favorite = await prisma.favorite.findFirst({

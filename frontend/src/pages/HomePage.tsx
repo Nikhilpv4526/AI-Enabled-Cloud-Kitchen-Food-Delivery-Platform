@@ -15,6 +15,7 @@ import {
 } from '../components/ui/select';
 import { kitchenAPI } from '../services/api';
 import { RecommendationsSection } from '../components/recommendations/RecommendationsSection';
+import { FeatureCards } from '../components/FeatureCards';
 
 interface Kitchen {
   id: string;
@@ -111,6 +112,9 @@ export function HomePage() {
 
         {/* AI Recommendations */}
         <RecommendationsSection />
+
+        {/* Quick Feature Access */}
+        <FeatureCards />
 
         {/* Search and Filters */}
         <motion.div

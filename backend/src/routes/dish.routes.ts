@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  getAllDishes,
   getDishesByKitchen,
   getDishById,
   createDish,
@@ -11,6 +12,7 @@ import { authenticateJWT } from '../middleware/auth.middleware';
 
 const router = Router();
 
+router.get('/dishes', getAllDishes); // Public - get all dishes
 router.get('/kitchens/:kitchenId/dishes', getDishesByKitchen);
 router.get('/dishes/:id', getDishById);
 router.post('/dishes', authenticateJWT, createDish);

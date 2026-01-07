@@ -10,7 +10,7 @@ const ValidatePromoSchema = z.object({
 // Validate and apply promo code
 export async function validatePromoCode(req: Request, res: Response) {
     try {
-        const userId = (req as any).user.id;
+        const userId = (req as any).user.userId;
         const { code, orderTotal } = ValidatePromoSchema.parse(req.body);
 
         // Find promo code

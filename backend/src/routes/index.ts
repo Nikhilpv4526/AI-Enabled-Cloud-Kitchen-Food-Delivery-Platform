@@ -15,6 +15,7 @@ import paymentRoutes from './payment.routes';
 import uploadRoutes from './upload.routes';
 import emailRoutes from './email.routes';
 import analyticsRoutes from './analytics.routes';
+import promoCodeRoutes from './promoCode.routes';
 
 export function setupRoutes(app: Express) {
   app.use('/api/auth', authRoutes);
@@ -33,6 +34,7 @@ export function setupRoutes(app: Express) {
   app.use('/api', uploadRoutes);
   app.use('/api', emailRoutes);
   app.use('/api/analytics', analyticsRoutes); // Kitchen analytics routes
+  app.use('/api', promoCodeRoutes); // Promo code validation routes
 }
 
 

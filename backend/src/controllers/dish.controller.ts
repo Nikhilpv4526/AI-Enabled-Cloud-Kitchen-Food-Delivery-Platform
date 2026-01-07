@@ -19,6 +19,38 @@ const DishSchema = z.object({
   isAvailable: z.boolean().optional()
 });
 
+/**
+ * Get all dishes from all approved kitchens
+ * Public endpoint for browsing/recommendations
+ */
+export async function getAllDishes(req: Request, res: Response) {
+  try {
+    // Get all approved and active kitchens
+    const approvedKitchens = await prisma.kitchen.findMany({
+      where: {
+        isApproved: true,
+        isActive: true
+      },
+      select: { id: true }
+    });
+
+    const kitchenIds = approvedKitchens.map(k => k.id);
+
+    // Get all available dishes from those kitchens
+    const dishes = await prisma.dish.findMany({
+      where: {
+        isAvailable: true,
+        kitchenId: { in: kitchenIds }
+      }
+    });
+
+    res.json(dishes);
+  } catch (err) {
+    console.error('Get all dishes error:', err);
+    res.status(500).json({ message: 'Could not fetch dishes', error: err });
+  }
+}
+
 export async function getDishesByKitchen(req: Request, res: Response) {
   try {
     const { kitchenId } = req.params;

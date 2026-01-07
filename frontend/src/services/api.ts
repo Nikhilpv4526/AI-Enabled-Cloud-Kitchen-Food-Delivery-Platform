@@ -13,7 +13,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
 
     // If 401, it means token is invalid/expired
     if (response.status === 401) {
-      localStorage.removeItem('authToken');
+      localStorage.removeItem('token');
       throw new Error('Session expired. Please login again.');
     }
 
@@ -37,7 +37,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
 
 // Helper function to get auth token
 function getAuthToken(): string | null {
-  return localStorage.getItem('authToken');
+  return localStorage.getItem('token');
 }
 
 // Helper function to create headers
@@ -65,7 +65,7 @@ export const authAPI = {
       body: JSON.stringify({ email, password, role }),
     });
     const data = await handleResponse<{ token: string; user: any }>(response);
-    localStorage.setItem('authToken', data.token);
+    localStorage.setItem('token', data.token);
     return data;
   },
 
@@ -76,12 +76,12 @@ export const authAPI = {
       body: JSON.stringify({ name, email, password }),
     });
     const data = await handleResponse<{ token: string; user: any }>(response);
-    localStorage.setItem('authToken', data.token);
+    localStorage.setItem('token', data.token);
     return data;
   },
 
   logout: () => {
-    localStorage.removeItem('authToken');
+    localStorage.removeItem('token');
   },
 
   getCurrentUser: async () => {

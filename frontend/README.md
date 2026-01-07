@@ -1,224 +1,260 @@
 # CloudKitchen Frontend
 
-Vite + React + TypeScript application delivering a full cloud kitchen experience with dedicated dashboards for customers, kitchen partners, and administrators. This README highlights the current structure so contributors can navigate the codebase confidently.
+React-based frontend application for the CloudKitchen food delivery platform.
 
-## 🚦 Project Status (2025/11)
+## 🚀 Tech Stack
 
-**This frontend is now fully integrated with a real backend.**
-- Backed by a Node.js + Express + Prisma + Socket.io REST API using MongoDB (see `/backend`)
-- Frontend automatically talks to `/api` endpoints via `src/services/api.ts`
-- **Live authentication** (signup/login), kitchen management, order placement, real-time notifications, and admin dashboards—all now live via persistent backend (no longer pure-mock-only)
-- Configure your actual API endpoint in `.env` (`VITE_API_URL`) and make sure backend is running on `http://localhost:3000` for local development.
-- See `/backend/BACKEND_GUIDE.md` for backend capabilities and environment setup.
+- **Framework**: React 18 with TypeScript
+- **Build Tool**: Vite
+- **Routing**: React Router v6
+- **State Management**: React Context API
+- **UI Components**: Radix UI primitives
+- **Styling**: Tailwind CSS
+- **Animations**: Framer Motion
+- **Icons**: Lucide React
+- **Forms**: React Hook Form with Zod validation
+- **Notifications**: Sonner
+- **Charts**: Recharts
+- **Maps**: React Leaflet
+- **Real-time**: Socket.IO Client
 
-## 🌐 Tech Stack
-
-- [Vite 7](https://vite.dev/) + SWC React plugin for fast builds/dev server
-- [React 19](https://react.dev/) with hooks-based composition
-- [TypeScript 5.9](https://www.typescriptlang.org/) in strict mode
-- [React Router](https://reactrouter.com/) for multi-role navigation
-- [ShadCN UI](https://ui.shadcn.com/), Tailwind styles, Sonner toasts, Lucide icons
-
-## 🚀 Getting Started
-
-```bash
-npm install        # install dependencies
-npm run dev        # start dev server at http://localhost:5173
-npm run build      # type-check and build production bundle
-npm run preview    # serve the production build locally
-npm run lint       # run ESLint (flat config)
-```
-
-**Requirements:** Node.js 18+, npm 10+, and a modern browser (Chrome/Edge/Safari).
-
----
-
-### Backend: Real API Integration
-To run the cloud kitchen as a *fullstack* working solution:
-1. Start your backend API in `/backend`:
-   ```bash
-   cd backend
-   npm install
-   npx prisma generate
-   npm run dev
-   ```
-2. Make sure you set `VITE_API_URL=http://localhost:3000/api` in your frontend `.env` for local linking.
-3. All core flows (auth, orders, kitchen, admin, real-time) hit actual endpoints. See `/src/services/api.ts` for the request logic and `/backend/BACKEND_GUIDE.md` for all available backend endpoints.
-
----
-
-## 🧭 Project Structure
+## 📁 Project Structure
 
 ```
 frontend/
-├── public/
-│   └── vite.svg
 ├── src/
-│   ├── admin/
-│   │   ├── AdminApp.tsx
-│   │   ├── components/
-│   │   │   └── AdminLayout.tsx
-│   │   ├── pages/
-│   │   │   ├── AdminAnalytics.tsx
-│   │   │   ├── AdminDashboard.tsx
-│   │   │   ├── AdminKitchens.tsx
-│   │   │   ├── AdminLoginPage.tsx
-│   │   │   ├── AdminOrders.tsx
-│   │   │   └── AdminSettings.tsx
-│   │   └── routes.ts
-│   ├── App.css
-│   ├── App.tsx
-│   ├── assets/
-│   │   └── react.svg
-│   ├── Attributions.md
-│   ├── components/
-│   │   ├── DishCard.tsx
-│   │   ├── figma/
-│   │   │   └── ImageWithFallback.tsx
-│   │   ├── Header.tsx
-│   │   ├── KitchenCard.tsx
-│   │   ├── layouts/
-│   │   │   └── RootLayout.tsx
-│   │   ├── LoadingSkeleton.tsx
-│   │   ├── NotificationCenter.tsx
-│   │   ├── OrderTimeline.tsx
-│   │   ├── SearchBar.tsx
-│   │   └── ui/
-│   │       ├── accordion.tsx
-│   │       ├── alert-dialog.tsx
-│   │       ├── alert.tsx
-│   │       ├── aspect-ratio.tsx
-│   │       ├── avatar.tsx
-│   │       ├── badge.tsx
-│   │       ├── breadcrumb.tsx
-│   │       ├── button.tsx
-│   │       ├── calendar.tsx
-│   │       ├── card.tsx
-│   │       ├── carousel.tsx
-│   │       ├── chart.tsx
-│   │       ├── checkbox.tsx
-│   │       ├── collapsible.tsx
-│   │       ├── command.tsx
-│   │       ├── context-menu.tsx
-│   │       ├── dialog.tsx
-│   │       ├── drawer.tsx
-│   │       ├── dropdown-menu.tsx
-│   │       ├── form.tsx
-│   │       ├── hover-card.tsx
-│   │       ├── input-otp.tsx
-│   │       ├── input.tsx
-│   │       ├── label.tsx
-│   │       ├── menubar.tsx
-│   │       ├── navigation-menu.tsx
-│   │       ├── pagination.tsx
-│   │       ├── popover.tsx
-│   │       ├── progress.tsx
-│   │       ├── radio-group.tsx
-│   │       ├── resizable.tsx
-│   │       ├── scroll-area.tsx
-│   │       ├── select.tsx
-│   │       ├── separator.tsx
-│   │       ├── sheet.tsx
-│   │       ├── sidebar.tsx
-│   │       ├── skeleton.tsx
-│   │       ├── slider.tsx
-│   │       ├── sonner.tsx
-│   │       ├── switch.tsx
-│   │       ├── table.tsx
-│   │       ├── tabs.tsx
-│   │       ├── textarea.tsx
-│   │       ├── toast.tsx
-│   │       ├── toggle-group.tsx
-│   │       ├── toggle.tsx
-│   │       ├── tooltip.tsx
-│   │       ├── use-mobile.ts
-│   │       └── utils.ts
-│   ├── context/
-│   │   └── AppContext.tsx
-│   ├── guidelines/
-│   │   └── Guidelines.md
-│   ├── hooks/
-│   │   └── useWebSocket.ts
-│   ├── main.tsx
-│   ├── pages/
-│   │   ├── AdminDashboardPage.tsx
-│   │   ├── AdminLoginPage.tsx
-│   │   ├── CartPage.tsx
-│   │   ├── DishDetailPage.tsx
-│   │   ├── EnhancedKitchenDashboard.tsx
+│   ├── components/          # Reusable UI components
+│   │   ├── ui/             # Base UI components (buttons, inputs, cards, etc.)
+│   │   ├── promo/          # Promo code components
+│   │   ├── recommendations/ # AI recommendation components
+│   │   ├── favorites/      # Favorites management
+│   │   └── ...
+│   ├── pages/              # Page components
 │   │   ├── HomePage.tsx
-│   │   ├── KitchenDashboardPage.tsx
-│   │   ├── KitchenMenuPage.tsx
-│   │   ├── KitchenSignupPage.tsx
 │   │   ├── LoginPage.tsx
-│   │   ├── NotFoundPage.tsx
-│   │   ├── OrderHistoryPage.tsx
+│   │   ├── CartPage.tsx
 │   │   ├── OrderStatusPage.tsx
-│   │   ├── ProfilePage.tsx
-│   │   └── SignupPage.tsx
-│   ├── README.md
-│   ├── services/
-│   │   └── api.ts
-│   ├── styles/
-│   │   └── globals.css
-│   ├── types/
-│   │   └── index.ts
-│   └── utils/
-│       ├── mockData.ts
-│       └── routes.ts
-├── eslint.config.js
+│   │   ├── FavoritesPage.tsx
+│   │   ├── EnhancedKitchenDashboard.tsx
+│   │   ├── AdminDashboardPage.tsx
+│   │   └── ...
+│   ├── context/            # React Context providers
+│   │   └── AuthContext.tsx
+│   ├── services/           # API service layer
+│   │   ├── api.ts
+│   │   └── socket.ts
+│   ├── utils/              # Utility functions
+│   ├── types/              # TypeScript type definitions
+│   ├── hooks/              # Custom React hooks
+│   ├── admin/              # Admin-specific components
+│   └── App.tsx             # Main application component
+├── public/                 # Static assets
 ├── index.html
-├── package-lock.json
-├── package.json
-├── postcss.config.js
-├── tailwind.config.js
-├── tsconfig.app.json
-├── tsconfig.json
-├── tsconfig.node.json
 ├── vite.config.ts
+├── tailwind.config.js
+└── package.json
 ```
 
+## 🛠️ Setup Instructions
+
+### Prerequisites
+- Node.js (v16 or higher)
+- npm or yarn
+
+### Installation
+
+1. **Navigate to frontend directory**
+```bash
+cd frontend
+```
+
+2. **Install dependencies**
+```bash
+npm install
+```
+
+3. **Configure environment variables**
+
+Create a `.env` file in the frontend directory:
+```env
+VITE_API_URL=http://localhost:3000
+```
+
+4. **Start development server**
+```bash
+npm run dev
+```
+
+The application will be available at `http://localhost:5173`
+
+### Build for Production
+
+```bash
+npm run build
+```
+
+The production build will be in the `dist/` directory.
+
+### Preview Production Build
+
+```bash
+npm run preview
+```
+
+## 🎨 Key Features
+
+### Customer Features
+- **Browse Kitchens & Dishes**: Explore food from multiple cloud kitchens
+- **AI Recommendations**: Personalized dish suggestions based on order history
+- **Favorites**: Save favorite dishes for quick access
+- **Shopping Cart**: Add items with quantity selection
+- **Promo Codes**: Apply discount codes at checkout
+- **Order Tracking**: Real-time order status updates with map
+- **Order History**: View past orders
+- **Multiple Addresses**: Manage delivery addresses
+- **Reviews**: Rate dishes and kitchens
+
+### Kitchen Dashboard
+- **Order Management**: View and update order status
+- **Menu Management**: Add, edit, and manage dishes
+- **Analytics**: Revenue tracking and performance metrics
+- **Real-time Notifications**: Instant alerts for new orders
+
+### Admin Dashboard
+- **Kitchen Approval**: Review and approve kitchen applications
+- **Platform Analytics**: Monitor overall platform performance
+- **Promo Code Management**: Create and manage promotional campaigns
+- **User Management**: Oversee customers and kitchen partners
+
+## 🔐 Authentication
+
+The app uses JWT-based authentication with role-based access control:
+- **Customer**: Browse, order, track deliveries
+- **Kitchen**: Manage menu and orders
+- **Admin**: Platform administration
+
+## 📡 API Integration
+
+All API calls are centralized in `src/services/api.ts`:
+
+```typescript
+import { api } from './services/api';
+
+// Example usage
+const dishes = await api.get('/dishes');
+const order = await api.post('/orders', orderData);
+```
+
+## 🔄 Real-time Updates
+
+Socket.IO is used for real-time features:
+- Order status updates
+- New order notifications for kitchens
+- Live delivery tracking
+
+## 🎯 Available Scripts
+
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run preview` - Preview production build
+- `npm run lint` - Run ESLint
+
+## 🌐 Routing
+
+Main routes:
+- `/` - Homepage (browse kitchens and dishes)
+- `/login` - Customer/Kitchen login
+- `/admin/login` - Admin login
+- `/cart` - Shopping cart
+- `/checkout` - Checkout process
+- `/orders` - Order history
+- `/orders/:id` - Order tracking
+- `/favorites` - Saved dishes
+- `/kitchen/dashboard` - Kitchen management
+- `/admin/dashboard` - Admin panel
+
+## 🎨 Styling
+
+The app uses Tailwind CSS for styling with a custom design system:
+- Consistent color palette
+- Responsive design
+- Dark mode support (planned)
+- Smooth animations with Framer Motion
+
+## 📱 Responsive Design
+
+The application is fully responsive and works on:
+- Desktop (1024px+)
+- Tablet (768px - 1023px)
+- Mobile (< 768px)
+
+## 🔧 Development Tips
+
+### Adding New Components
+
+1. Create component in `src/components/`
+2. Use TypeScript for type safety
+3. Follow existing naming conventions
+4. Export from component file
+
+### Adding New Pages
+
+1. Create page component in `src/pages/`
+2. Add route in `App.tsx`
+3. Add navigation links as needed
+
+### API Integration
+
+1. Add API functions in `src/services/api.ts`
+2. Use TypeScript interfaces for request/response types
+3. Handle errors appropriately
+
+## 🐛 Common Issues
+
+### Port Already in Use
+If port 5173 is already in use:
+```bash
+# Kill the process using the port
+npx kill-port 5173
+
+# Or change the port in vite.config.ts
+```
+
+### API Connection Issues
+- Ensure backend is running on port 3000
+- Check VITE_API_URL in .env file
+- Verify CORS settings in backend
+
+## 📦 Dependencies
+
+### Core Dependencies
+- react, react-dom - UI library
+- react-router-dom - Routing
+- socket.io-client - Real-time communication
+- framer-motion - Animations
+- recharts - Charts and analytics
+- react-leaflet - Maps
+
+### UI Components
+- @radix-ui/* - Accessible UI primitives
+- lucide-react - Icons
+- sonner - Toast notifications
+
+### Form Handling
+- react-hook-form - Form management
+- zod - Schema validation
+
+## 🚀 Performance Optimizations
+
+- Code splitting with React.lazy()
+- Image lazy loading
+- Memoization with React.memo()
+- Optimized re-renders with useCallback/useMemo
+
+## 📄 License
+
+This project is for educational purposes.
+
 ---
 
-> See `/src/README.md` for a deep-dive on all feature flows, route lists, and role capabilities. Update both this file and `/src/README.md` when adding new major features.
-
----
-
-## 🧱 Architecture Notes
-
-1. **Routing**
-   - `src/utils/routes.ts` defines customer/kitchen routes.
-   - `src/admin/routes.ts` encapsulates admin routes + lazy pages.
-
-2. **State Management**
-   - `AppProvider` (from `context/AppContext.tsx`) exposes authentication state, cart info, and helpers consumed across pages and standalone components.
-
-3. **UI Layer**
-   - The `/components/ui` directory mirrors ShadCN conventions, allowing consistent theming.
-   - Higher-level composites (`Header`, `OrderTimeline`, `KitchenCard`, etc.) curtail duplication across pages.
-
-4. **Styling**
-   - Tailwind classes augmented by `styles/globals.css` define typography, colors, and layout primitives. Component-specific tweaks live next to their `.tsx` files when necessary.
-
-## 📡 Dashboards & Entry Points
-
-| Role          | Entry Route          | Notes |
-|---------------|----------------------|-------|
-| Customer      | `/login` → `/`       | Browse kitchens, manage cart, track orders |
-| Kitchen Partner | `/kitchen/signup` / `/kitchen` | Multi-step onboarding, live kitchen dashboard |
-| Admin         | `/admin/login` → `/admin` | Uses `src/admin` bundle with analytics, orders, settings |
-
-Use the credentials in `src/README.md` (mock auth) to explore each dashboard locally.
-
-## 📦 Deployment
-
-1. `npm run build`
-2. Deploy the generated `dist/` directory to any static host (Vercel, Netlify, Cloudflare Pages, S3, etc.).
-
-## 🤝 Contributing
-
-1. Fork & create feature branches (`feat/...`, `fix/...`).
-2. Keep PRs scoped; ensure `npm run lint` and `npm run build` succeed.
-3. Update both this README and `src/README.md` when introducing or reorganizing modules.
-
-Happy shipping! 🚚�
+**Built with ❤️ using React and TypeScript**

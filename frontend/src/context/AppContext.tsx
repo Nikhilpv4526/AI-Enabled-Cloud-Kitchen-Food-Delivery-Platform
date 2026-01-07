@@ -170,6 +170,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       const response = await authAPI.login(email, password, role);
 
+      // CRITICAL: Save the JWT token to localStorage
+      if (response.token) {
+        localStorage.setItem('token', response.token);
+        console.log('✅ Token saved to localStorage');
+      }
+
       // Save user from backend response
       const userData = {
         name: response.user.name,
@@ -189,6 +195,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       const response = await authAPI.signup(name, email, password);
 
+      // Save token to localStorage
+      if (response.token) {
+        localStorage.setItem('token', response.token);
+        console.log('✅ Token saved to localStorage after signup');
+      }
+
       setCurrentUser({
         name: response.user.name,
         email: response.user.email,
@@ -201,8 +213,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
 
   const logout = () => {
+    // Clear token from localStorage
+    localStorage.removeItem('token');
+    console.log('✅ Token removed from localStorage');
+
     setCurrentUser(null);
     setCart([]);
+    setOrders([]);
   };
 
   return (

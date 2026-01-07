@@ -363,14 +363,39 @@ export async function getKitchenOrders(req: AuthRequest, res: Response) {
         const userId = req.user.userId;
         const { status } = req.query;
 
-        // Get kitchen owned by user
-        const kitchen = await prisma.kitchen.findUnique({
+        console.log('🔍 getKitchenOrders - Looking for kitchen with userId:', userId);
+        console.log('🔍 User ID type:', typeof userId);
+
+        // Try to get kitchen owned by user (primary method)
+        let kitchen = await prisma.kitchen.findUnique({
             where: { ownerId: userId }
         });
 
+        console.log('🏪 Kitchen found by ownerId:', kitchen ? 'Yes' : 'No');
+
+        // If not found, try alternative method: get user's kitchenId
         if (!kitchen) {
+            console.log('⚠️ Kitchen not found by ownerId, trying user.kitchenId approach...');
+            const user = await prisma.user.findUnique({
+                where: { id: userId },
+                select: { id: true, email: true, role: true, kitchenId: true }
+            });
+            console.log('👤 User data:', user);
+
+            if (user && user.kitchenId) {
+                kitchen = await prisma.kitchen.findUnique({
+                    where: { id: user.kitchenId }
+                });
+                console.log('🏪 Kitchen found by user.kitchenId:', kitchen ? 'Yes' : 'No');
+            }
+        }
+
+        if (!kitchen) {
+            console.error('❌ No kitchen found for user:', userId);
             return res.status(404).json({ message: 'No kitchen found for this user' });
         }
+
+        console.log('✅ Kitchen found:', kitchen.id, kitchen.name);
 
         // Build filter
         const filter: any = { kitchenId: kitchen.id };

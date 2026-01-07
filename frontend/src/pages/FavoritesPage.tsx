@@ -147,7 +147,7 @@ export function FavoritesPage() {
                                         {/* Price and Category */}
                                         <div className="flex items-center justify-between mb-4">
                                             <span className="text-xl font-bold text-orange-600">
-                                                ${dish.price.toFixed(2)}
+                                                ${(dish.price || 0).toFixed(2)}
                                             </span>
                                             <span className="px-2 py-1 bg-gray-100 rounded-full text-xs font-medium text-gray-600">
                                                 {dish.category}

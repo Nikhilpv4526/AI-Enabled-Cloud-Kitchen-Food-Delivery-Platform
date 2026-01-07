@@ -6,6 +6,7 @@ import { Button } from './ui/button';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { FavoriteButton } from './favorites/FavoriteButton';
 
 interface DishCardProps {
   dish: Dish;
@@ -45,8 +46,13 @@ export function DishCard({ dish, index = 0 }: DishCardProps) {
             className="w-full h-full object-cover"
           />
         </motion.div>
+
+        {/* Favorite Button */}
+        <div className="absolute top-2 right-2 z-10" onClick={(e) => e.stopPropagation()}>
+          <FavoriteButton dishId={dish.id} />
+        </div>
       </div>
-      
+
       <div className="p-4">
         <div className="flex items-start justify-between mb-2">
           <div className="flex-1">

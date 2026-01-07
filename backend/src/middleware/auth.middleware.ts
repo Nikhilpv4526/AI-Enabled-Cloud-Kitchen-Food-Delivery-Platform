@@ -16,18 +16,29 @@ const JWT_SECRET = process.env.JWT_SECRET || 'changeme';
  */
 export function authenticateJWT(req: AuthRequest, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
+
+  console.log('🔐 Auth middleware called for:', req.method, req.path);
+  console.log('📋 Authorization header:', authHeader ? 'Present' : 'Missing');
+
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    console.log('❌ No valid authorization header');
     return res.status(401).json({ message: 'No token provided' });
   }
+
   const token = authHeader.split(' ')[1];
+  console.log('🎫 Token extracted, length:', token.length);
+
   try {
     const payload = jwt.verify(token, JWT_SECRET as jwt.Secret) as any;
+    console.log('✅ Token verified successfully, userId:', payload.userId, 'role:', payload.role);
+
     req.user = {
       userId: payload.userId,
       role: payload.role
     };
     next();
-  } catch (err) {
+  } catch (err: any) {
+    console.log('❌ Token verification failed:', err.message);
     return res.status(403).json({ message: 'Invalid or expired token' });
   }
 }
@@ -46,8 +57,8 @@ export function requireRole(allowedRoles: string[]) {
     const allowed = allowedRoles.map(r => r.toUpperCase());
 
     if (!allowed.includes(userRole)) {
-      return res.status(403).json({ 
-        message: `Access denied. Required role: ${allowedRoles.join(' or ')}` 
+      return res.status(403).json({
+        message: `Access denied. Required role: ${allowedRoles.join(' or ')}`
       });
     }
 
